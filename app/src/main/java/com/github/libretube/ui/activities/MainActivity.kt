@@ -181,11 +181,7 @@ class MainActivity : AbstractPlayerHostActivity() {
         }
 
         // Check update automatically
-        if (PreferenceHelper.getBoolean(PreferenceKeys.AUTOMATIC_UPDATE_CHECKS, false)) {
-            lifecycleScope.launch(Dispatchers.IO) {
-                UpdateChecker(this@MainActivity).checkUpdate(false)
-            }
-        }
+        checkForUpdateAutomatically()
 
         // set the action bar for the activity
         setSupportActionBar(binding.toolbar)
@@ -240,6 +236,21 @@ class MainActivity : AbstractPlayerHostActivity() {
         loadIntentData()
 
         showUserInfoDialogIfNeeded()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        checkForUpdateAutomatically()
+    }
+
+    /** Checks for a new release (throttled to once per 5 minutes per process). */
+    private fun checkForUpdateAutomatically() {
+        if (!PreferenceHelper.getBoolean(PreferenceKeys.AUTOMATIC_UPDATE_CHECKS, true)) return
+        if (!UpdateChecker.shouldAutoCheck()) return
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            UpdateChecker(this@MainActivity).checkUpdate(false)
+        }
     }
 
     /**

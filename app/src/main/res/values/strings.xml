@@ -125,6 +125,13 @@
     <string name="youtube" translatable="false">YouTube</string>
     <string name="playOnBackground">Play in the background</string>
     <string name="update_available">Update available</string>
+    <string name="update_action">Update</string>
+    <string name="update_downloading">Downloading update… %1$s</string>
+    <string name="update_download_failed">Download failed. You can get the update from the release page.</string>
+    <string name="update_open_release_page">Release page</string>
+    <string name="update_allow_install">Allow installing apps from LibreTube, then press Update again.</string>
+    <string name="update_install_failed">Could not start the installer.</string>
+    <string name="update_check_failed">Could not check for updates.</string>
     <string name="appearance">Appearance</string>
     <string name="downloads">Downloads</string>
     <string name="update_summary">Check for update</string>

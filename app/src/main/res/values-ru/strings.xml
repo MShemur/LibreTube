@@ -101,6 +101,13 @@
     <string name="playOnBackground">Воспроизвести в фоновом режиме</string>
     <string name="disabled">Откл.</string>
     <string name="update_available">Доступно обновление</string>
+    <string name="update_action">Обновить</string>
+    <string name="update_downloading">Загрузка обновления… %1$s</string>
+    <string name="update_download_failed">Не удалось скачать. Обновление можно получить на странице релиза.</string>
+    <string name="update_open_release_page">Страница релиза</string>
+    <string name="update_allow_install">Разрешите установку приложений из LibreTube и нажмите «Обновить» ещё раз.</string>
+    <string name="update_install_failed">Не удалось запустить установщик.</string>
+    <string name="update_check_failed">Не удалось проверить обновления.</string>
     <string name="defaultIcon">По умолчанию</string>
     <string name="shapedIcon">Формальная форма</string>
     <string name="shareTo">Поделиться URL с</string>
