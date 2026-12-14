@@ -31,13 +31,20 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.github.libretube"
+        // Fork MShemur/libretube: own package id, so it installs next to the original LibreTube
+        applicationId = "msh.libretube"
         minSdk = 26
         targetSdk = 36
         versionCode = 72
         versionName = "32.1"
+        // Fork: CI passes -PmshBuild=<1000 + run number>; it becomes versionCode, and versionName "32.1-msh.<code>".
+        // The in-app updater compares this code with the number after the last '.' of the release tag.
+        (project.findProperty("mshBuild") as String?)?.toIntOrNull()?.let {
+            versionCode = it
+            versionName = "$versionName-msh.$it"
+        }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        resValue("string", "app_name", "LibreTube")
+        resValue("string", "app_name", "LibreTube MSH")
     }
 
     ksp {
@@ -74,7 +81,7 @@ android {
         getByName("debug") {
             isDebuggable = true
             applicationIdSuffix = ".debug"
-            resValue("string", "app_name", "LibreTube Debug")
+            resValue("string", "app_name", "LibreTube MSH Debug")
         }
     }
 

@@ -24,6 +24,8 @@ app/release/
 *.jks
 *.keystore
 keystore.properties
+*.p12
+app/signing/
 
 # Google Services (e.g. APIs or Firebase)
 google-services.json
