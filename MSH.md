@@ -12,6 +12,29 @@
   Первый раз Android попросит разрешить установку из этого приложения.
 - Апстримовские workflow (`build-release`, `ci` с nightly-релизами, `codeql`) удалены, вместо них `.github/workflows/android.yml`.
 
+## Отзывы из приложения (как в LangUp)
+- Настройки → «Отзыв / ошибка»: текст, до 4 скриншотов, последний отчёт о сбое (после вылета в диалоге сбоя есть
+  кнопка «Отправить разработчику»). Запись уходит JSON-файлом `feedback/<yyyyMMdd-HHmmss>-android.json` в
+  **приватный** репо https://github.com/MShemur/libretube-feedback (ветка `main`), картинки рядом `...-android-<n>.jpg`.
+- Нужен fine-grained токен GitHub с доступом *Contents: Read and write* только к `MShemur/libretube-feedback`;
+  вводится на том же экране и хранится только в настройках приложения.
+- В том же экране список отправленных: 🕓 ждёт / ⏳ в работе / ✅ готово в `<версия>` / ✖ не делаю + ответ Claude.
+
+### Сторона Claude
+- `sh tools/watch.sh` (по умолчанию раз в сутки) — фоновый цикл в сессии Claude, токены не тратит. Будит сессию,
+  когда есть новые записи (`"status": "new"`) или в оригинальном LibreTube появились изменения кода (переводы не в счёт).
+  Клон репо отзывов: `D:\Tools\Dev\libretube-feedback` (рядом с этим репо). Работает, пока открыта сессия Claude.
+- `python tools/notes.py show` — новые записи и записи в работе; `log <id>` — приложенный лог;
+  `work <id>...` → «в работе»; после фикса и релиза `done "<тег релиза>" replies.json` (`{"<id>": "ответ"}`);
+  `no <id> "<ответ>"` — не делаем.
+- `python tools/ci_wait.py <sha>` — ждёт сборку коммита в Actions и печатает тег релиза (он идёт в `done`).
+- Порядок: watch будит → `notes.py show` → `work` → фикс, сборка, push → `ci_wait` → `done` → снова `watch.sh`.
+
+## Слежение за оригиналом
+`watch.sh` раз в сутки делает `git fetch upstream` и считает коммиты `refs/msh/upstream-seen..upstream/master`
+без переводов. Когда они есть: посмотреть, слить `upstream/master` в `master`, собрать, push, затем
+`git update-ref refs/msh/upstream-seen upstream/master` (то же, если решили не сливать).
+
 ## Как выходят обновления
 Каждый push в `master` (кроме правок `*.md`) собирает в GitHub Actions подписанный APK и публикует релиз
 `v<версия>-msh.<код>`, например `v32.1-msh.1005`.
@@ -25,7 +48,7 @@
 Локально gradle берёт ключ из `keystore.properties` в корне (тоже не в git).
 
 ## Обновление из апстрима
-`git fetch upstream`, `git merge upstream/master`, разрешить конфликты (обычно `app/build.gradle.kts`,
+(см. «Слежение за оригиналом») `git fetch upstream`, `git merge upstream/master`, разрешить конфликты (обычно `app/build.gradle.kts`,
 удалённые workflow — оставить удалёнными), push. Кнопку «Sync fork» на GitHub лучше не жать:
 при конфликте с удалёнными workflow она не сработает.
 

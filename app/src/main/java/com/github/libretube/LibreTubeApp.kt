@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.ExistingPeriodicWorkPolicy
+import com.github.libretube.constants.PreferenceKeys
 import com.github.libretube.helpers.ImageHelper
 import com.github.libretube.helpers.NewPipeExtractorInstance
 import com.github.libretube.helpers.NotificationHelper
@@ -26,6 +27,13 @@ class LibreTubeApp : Application() {
          */
         PreferenceHelper.initialize(applicationContext)
         PreferenceHelper.migrate()
+
+        // fork: one-time switch of imported grid settings to "Auto"
+        if (!PreferenceHelper.getBoolean("msh_grid_auto_migrated", false)) {
+            PreferenceHelper.putString(PreferenceKeys.GRID_COLUMNS_PORTRAIT, "0")
+            PreferenceHelper.putString(PreferenceKeys.GRID_COLUMNS_LANDSCAPE, "0")
+            PreferenceHelper.putBoolean("msh_grid_auto_migrated", true)
+        }
 
         /**
          * Set the api and the auth api url

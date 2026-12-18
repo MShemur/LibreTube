@@ -59,6 +59,8 @@ object NavigationHelper {
         // attempt to attach to the current media session first by using the corresponding
         // video/audio player instance
         val activity = ContextHelper.unwrapActivity<AbstractPlayerHostActivity>(context)
+        // fork: never leave the search keyboard open over the player
+        activity.hideSearchKeyboard()
         val attachedToRunningPlayer = activity.runOnPlayerFragment {
             // can only continue using player if in same mode (online/offline)
             // otherwise, recreate the player

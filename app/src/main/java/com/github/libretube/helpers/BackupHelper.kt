@@ -80,12 +80,16 @@ object BackupHelper {
     private fun restorePreferences(context: Context, preferences: List<PreferenceItem>?) {
         if (preferences == null) return
 
-        PreferenceManager.getDefaultSharedPreferences(context).edit(commit = true) {
+        val sharedPrefs = PreferenceManager.getDefaultSharedPreferences(context)
+        // fork: keep device-local values (feedback token, crash logs) across a restore
+        val kept = PreferenceKeys.NOT_BACKED_UP.mapNotNull { k -> sharedPrefs.getString(k, null)?.let { k to it } }
+        sharedPrefs.edit(commit = true) {
             // clear the previous settings
             clear()
+            kept.forEach { (k, v) -> putString(k, v) }
 
             // decide for each preference which type it is and save it to the preferences
-            preferences.forEach { (key, jsonValue) ->
+            preferences.filter { it.key !in PreferenceKeys.NOT_BACKED_UP }.forEach { (key, jsonValue) ->
                 val value = if (jsonValue.isString) {
                     jsonValue.content
                 } else {

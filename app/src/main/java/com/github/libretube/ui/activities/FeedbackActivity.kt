@@ -15,7 +15,9 @@ import com.github.libretube.databinding.ActivityFeedbackBinding
 import com.github.libretube.helpers.PreferenceHelper
 import com.github.libretube.ui.base.BaseActivity
 import com.google.android.material.card.MaterialCardView
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
@@ -44,10 +46,8 @@ class FeedbackActivity : BaseActivity() {
         binding.token.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) {
-                PreferenceHelper.saveFeedbackToken(s?.toString().orEmpty().trim())
-                updateUi()
-            }
+            // saved in onPause (a synchronous prefs write on every keystroke would stall typing)
+            override fun afterTextChanged(s: Editable?) = updateUi()
         })
         binding.text.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -71,7 +71,13 @@ class FeedbackActivity : BaseActivity() {
         reload()
     }
 
-    private fun token() = PreferenceHelper.getFeedbackToken()
+    override fun onPause() {
+        super.onPause()
+        val typed = binding.token.text?.toString().orEmpty().trim()
+        if (typed != PreferenceHelper.getFeedbackToken()) PreferenceHelper.saveFeedbackToken(typed)
+    }
+
+    private fun token() = binding.token.text?.toString().orEmpty().trim()
 
     private fun updateUi() {
         binding.attach.text = if (pictures.isEmpty()) getString(R.string.feedback_attach)
@@ -114,11 +120,15 @@ class FeedbackActivity : BaseActivity() {
         updateUi()
         lifecycleScope.launch {
             try {
-                val failed = withContext(Dispatchers.IO) { FeedbackApi.send(token, text, log, resolver, pics) }
+                // NonCancellable: once sent, the crash copy must be cleared even if the user left the screen
+                val failed = withContext(Dispatchers.IO + NonCancellable) {
+                    FeedbackApi.send(token, text, log, resolver, pics).also {
+                        if (log != null) PreferenceHelper.saveLastCrashLog("")
+                    }
+                }
                 binding.text.setText("")
                 pictures = emptyList()
                 if (log != null) {
-                    PreferenceHelper.saveLastCrashLog("")
                     binding.attachCrash.isChecked = false
                     binding.attachCrash.visibility = View.GONE
                 }
@@ -130,6 +140,8 @@ class FeedbackActivity : BaseActivity() {
                 busy = false
                 updateUi()
                 reload()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Throwable) {
                 showMessage(errorText(e), error = true)
                 busy = false

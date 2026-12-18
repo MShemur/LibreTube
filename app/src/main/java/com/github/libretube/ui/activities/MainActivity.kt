@@ -738,6 +738,18 @@ class MainActivity : AbstractPlayerHostActivity() {
         return true
     }
 
+    // Fork fix: after picking a search result the keyboard stayed open over the player (the search field kept
+    // the focus, e.g. in audio-only mode the player opens minimized and never cleared it).
+    override fun hideSearchKeyboard() {
+        if (this::searchView.isInitialized) searchView.clearFocus()
+        currentFocus?.clearFocus()
+        val token = window.decorView.windowToken
+        (getSystemService(INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+            ?.hideSoftInputFromWindow(token, 0)
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            .hide(androidx.core.view.WindowInsetsCompat.Type.ime())
+    }
+
     companion object {
         const val MINIMUM_SCREEN_SIZE_TABLET = 600
     }

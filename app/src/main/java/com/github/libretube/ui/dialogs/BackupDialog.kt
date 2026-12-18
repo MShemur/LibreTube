@@ -67,7 +67,9 @@ class BackupDialog : DialogFragment() {
         })
 
         data object Preferences : BackupOption(R.string.preferences, onSelected = { file ->
-            file.preferences = PreferenceHelper.settings.all.map { (key, value) ->
+            file.preferences = PreferenceHelper.settings.all
+                .filterKeys { it !in com.github.libretube.constants.PreferenceKeys.NOT_BACKED_UP }
+                .map { (key, value) ->
                 val jsonValue = when (value) {
                     is Number -> JsonPrimitive(value)
                     is Boolean -> JsonPrimitive(value)

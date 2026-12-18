@@ -15,6 +15,9 @@ abstract class AbstractPlayerHostActivity: BaseActivity() {
 
     abstract fun clearSearchViewFocus(): Boolean
 
+    /** Fork: hide the soft keyboard and drop the search field focus (called whenever a video/audio starts). */
+    open fun hideSearchKeyboard() {}
+
 
     /**
      * Attempt to run code on the player fragment if running

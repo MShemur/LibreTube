@@ -53,8 +53,8 @@
 
         <ListPreference
             android:icon="@drawable/ic_grid"
-            app:defaultValue="@integer/grid_items"
-            app:entries="@array/grid"
+            app:defaultValue="0"
+            app:entries="@array/gridEntries"
             app:entryValues="@array/grid"
             app:key="grid"
             app:title="@string/grid"
@@ -62,8 +62,8 @@
 
         <ListPreference
             android:icon="@drawable/ic_grid"
-            app:defaultValue="@integer/grid_items_landscape"
-            app:entries="@array/grid"
+            app:defaultValue="0"
+            app:entries="@array/gridEntries"
             app:entryValues="@array/grid"
             app:key="grid_landscape"
             app:title="@string/grid_landscape"

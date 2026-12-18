@@ -37,6 +37,7 @@
     <string name="notgmail">This is for a Piped account</string>
     <string name="defres">Video resolution</string>
     <string name="grid">Grid columns (portrait)</string>
+    <string name="grid_auto">Auto</string>
     <string name="grid_landscape">Grid columns (landscape)</string>
     <string name="emptyList">Nothing here.</string>
     <string name="deletePlaylist">Delete playlist</string>

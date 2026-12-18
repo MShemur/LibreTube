@@ -25,7 +25,7 @@ while true; do
   if git -C "$R" fetch -q upstream master 2>/dev/null; then
     seen=$(git -C "$R" rev-parse -q --verify refs/msh/upstream-seen || git -C "$R" merge-base master upstream/master)
     n=$(git -C "$R" rev-list --count "$seen..upstream/master" -- . ':(exclude)app/src/main/res/values-*' ':(exclude)fastlane')
-    [ "$n" -gt 0 ] && out="$out UPSTREAM: $n code commits ($seen..upstream/master)"
+    [ "${n:-0}" -gt 0 ] && out="$out UPSTREAM: $n code commits ($seen..upstream/master)"
   else
     echo "warning: cannot fetch upstream" >&2
   fi
