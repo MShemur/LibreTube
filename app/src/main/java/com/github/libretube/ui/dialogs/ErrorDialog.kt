@@ -20,6 +20,12 @@ class ErrorDialog : DialogFragment() {
             .setTitle(R.string.error_occurred)
             .setMessage(errorLog)
             .setNegativeButton(R.string.okay, null)
+            .setNeutralButton(R.string.feedback_send_to_dev) { _, _ ->
+                startActivity(
+                    android.content.Intent(requireContext(), com.github.libretube.ui.activities.FeedbackActivity::class.java)
+                        .putExtra(com.github.libretube.ui.activities.FeedbackActivity.EXTRA_ATTACH_CRASH, true)
+                )
+            }
             .setPositiveButton(androidx.preference.R.string.copy) { _, _ ->
                 ClipboardHelper.save(requireContext(), text = errorLog, notify = true)
             }

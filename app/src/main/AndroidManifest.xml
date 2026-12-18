@@ -77,6 +77,12 @@
             android:screenOrientation="locked" />
 
         <activity
+            android:name=".ui.activities.FeedbackActivity"
+            android:label="@string/feedback"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.activities.HelpActivity"
             android:label="@string/settings"
             android:screenOrientation="locked" />

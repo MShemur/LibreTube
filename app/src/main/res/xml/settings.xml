@@ -50,6 +50,11 @@
         app:summary="@string/backup_restore_summary"
         app:title="@string/backup_restore" />
 
+    <Preference
+        android:icon="@drawable/ic_comment"
+        app:key="feedback"
+        app:title="@string/feedback" />
+
     <PreferenceCategory>
 
         <Preference

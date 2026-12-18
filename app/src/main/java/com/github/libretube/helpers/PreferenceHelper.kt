@@ -307,6 +307,15 @@ object PreferenceHelper {
         return getString(PreferenceKeys.ERROR_LOG, "")
     }
 
+    /** Last crash trace, kept (unlike [getErrorLog]) until it was sent as feedback. */
+    fun getLastCrashLog(): String = getString(PreferenceKeys.LAST_CRASH_LOG, "")
+
+    fun saveLastCrashLog(log: String) = putString(PreferenceKeys.LAST_CRASH_LOG, log)
+
+    fun getFeedbackToken(): String = getString(PreferenceKeys.FEEDBACK_GITHUB_TOKEN, "")
+
+    fun saveFeedbackToken(token: String) = putString(PreferenceKeys.FEEDBACK_GITHUB_TOKEN, token)
+
     fun getIgnorableNotificationChannels(): List<String> {
         return getString(PreferenceKeys.IGNORED_NOTIFICATION_CHANNELS, "").split(",")
     }

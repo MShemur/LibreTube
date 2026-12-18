@@ -15,6 +15,11 @@ class ExceptionHandler(
 
         // save the error log
         PreferenceHelper.saveErrorLog(exc.stackTraceToString())
+        // keep a copy for the feedback screen
+        PreferenceHelper.saveLastCrashLog(
+            "LibreTube MSH ${com.github.libretube.BuildConfig.VERSION_NAME}, Android ${android.os.Build.VERSION.RELEASE}, " +
+                "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n" + exc.stackTraceToString()
+        )
         // throw the exception with the default exception handler to make the app crash
         defaultExceptionHandler?.uncaughtException(thread, exc)
     }

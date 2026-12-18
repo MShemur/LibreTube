@@ -38,6 +38,11 @@ class MainSettings : BasePreferenceFragment() {
             true
         }
         
+        findPreference<Preference>("feedback")?.setOnPreferenceClickListener {
+            startActivity(android.content.Intent(requireContext(), com.github.libretube.ui.activities.FeedbackActivity::class.java))
+            true
+        }
+
         listOf(
             "general" to R.id.action_global_generalSettings,
             "account" to R.id.action_global_instanceSettings,

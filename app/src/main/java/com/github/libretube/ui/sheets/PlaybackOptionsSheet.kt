@@ -22,14 +22,26 @@ import kotlin.math.absoluteValue
 import kotlin.math.log
 import kotlin.math.pow
 
-class PlaybackOptionsSheet(
-    private val player: MediaController
-) : ExpandedBottomSheet(R.layout.playback_bottom_sheet) {
+// Fork fix: Android recreates fragments with the no-arg constructor (after the process was killed in the
+// background or on a configuration change). The player can't be restored then, so the sheet closes itself
+// instead of crashing the app with "could not find Fragment constructor".
+class PlaybackOptionsSheet() : ExpandedBottomSheet(R.layout.playback_bottom_sheet) {
+    private var playerOrNull: MediaController? = null
+    private val player: MediaController get() = playerOrNull!!
+
+    constructor(player: MediaController) : this() {
+        playerOrNull = player
+    }
+
     private var _binding: PlaybackBottomSheetBinding? = null
     private val binding get() = _binding!!
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        if (playerOrNull == null) {
+            dismissAllowingStateLoss()
+            return
+        }
         _binding = PlaybackBottomSheetBinding.bind(view)
 
         binding.speedShortcuts.layoutManager =
