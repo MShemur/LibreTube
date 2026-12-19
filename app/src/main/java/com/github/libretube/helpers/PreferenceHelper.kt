@@ -312,6 +312,21 @@ object PreferenceHelper {
 
     fun saveLastCrashLog(log: String) = putString(PreferenceKeys.LAST_CRASH_LOG, log)
 
+    /** Last few player errors (newest last), kept until they were sent as feedback. */
+    fun getPlayerErrorLog(): String = getString(PreferenceKeys.PLAYER_ERROR_LOG, "")
+
+    fun savePlayerErrorLog(log: String) = putString(PreferenceKeys.PLAYER_ERROR_LOG, log)
+
+    fun appendPlayerErrorLog(entry: String) {
+        val entries = getPlayerErrorLog().split(PLAYER_LOG_SEPARATOR).filter { it.isNotBlank() }
+        val kept = (entries + entry).takeLast(MAX_PLAYER_LOG_ENTRIES)
+        savePlayerErrorLog(kept.joinToString(PLAYER_LOG_SEPARATOR).takeLast(MAX_PLAYER_LOG_CHARS))
+    }
+
+    private const val PLAYER_LOG_SEPARATOR = "\n=====\n"
+    private const val MAX_PLAYER_LOG_ENTRIES = 5
+    private const val MAX_PLAYER_LOG_CHARS = 40_000
+
     fun getFeedbackToken(): String = getString(PreferenceKeys.FEEDBACK_GITHUB_TOKEN, "")
 
     fun saveFeedbackToken(token: String) = putString(PreferenceKeys.FEEDBACK_GITHUB_TOKEN, token)

@@ -114,9 +114,10 @@ object PreferenceKeys {
     const val ERROR_LOG = "error_log"
     const val LAST_CRASH_LOG = "last_crash_log"
     const val FEEDBACK_GITHUB_TOKEN = "feedback_github_token"
+    const val PLAYER_ERROR_LOG = "player_error_log"
 
     // fork: device-local values, never exported to a settings backup nor overwritten by a restore
-    val NOT_BACKED_UP = setOf(ERROR_LOG, LAST_CRASH_LOG, FEEDBACK_GITHUB_TOKEN)
+    val NOT_BACKED_UP = setOf(ERROR_LOG, LAST_CRASH_LOG, FEEDBACK_GITHUB_TOKEN, PLAYER_ERROR_LOG)
     const val AUTH_PREF_FILE = "auth"
     const val SELECTED_CHANNEL_GROUP = "selected_channel_group"
     const val SELECTED_DOWNLOAD_SORT_TYPE = "selected_download_sort_type"

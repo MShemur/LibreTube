@@ -89,6 +89,7 @@ import com.github.libretube.services.AbstractPlayerService
 import com.github.libretube.services.OfflinePlayerService
 import com.github.libretube.services.OnlinePlayerService
 import com.github.libretube.ui.activities.AbstractPlayerHostActivity
+import com.github.libretube.ui.activities.FeedbackActivity
 import com.github.libretube.ui.activities.NoInternetActivity
 import com.github.libretube.ui.adapters.VideoCardsAdapter
 import com.github.libretube.ui.base.BaseActivity
@@ -336,8 +337,19 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             disableController()
             with (playerBackgroundBinding.errorNoticeLayout) {
                 root.isVisible = true
-                error.message?.also {
+                // fork: show the underlying cause too (e.g. "Response code: 403"), not only "Source error"
+                val cause = generateSequence(error.cause) { it.cause }.lastOrNull()
+                listOfNotNull(
+                    error.message,
+                    cause?.let { "${it.javaClass.simpleName}: ${it.message.orEmpty()}" }
+                ).joinToString("\n").takeIf { it.isNotBlank() }?.also {
                     errorNoticeMessageText.text = it
+                }
+                errorNoticeReportButton.setOnClickListener {
+                    startActivity(
+                        Intent(requireContext(), FeedbackActivity::class.java)
+                            .putExtra(FeedbackActivity.EXTRA_ATTACH_PLAYER_LOG, true)
+                    )
                 }
                 errorNoticeRetryButton.isVisible =
                     error.errorCode != CustomPlaybackException.ERROR_CONTENT_NOT_AVAILABLE

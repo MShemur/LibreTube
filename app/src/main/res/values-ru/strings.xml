@@ -583,6 +583,7 @@
     <string name="feedback_attach">Прикрепить скриншоты</string>
     <string name="feedback_attach_count">Прикрепить скриншоты (%1$d)</string>
     <string name="feedback_attach_crash">Приложить последний отчёт о сбое</string>
+    <string name="feedback_attach_player_log">Приложить журнал ошибок плеера</string>
     <string name="feedback_send">Отправить</string>
     <string name="feedback_send_to_dev">Отправить разработчику</string>
     <string name="feedback_token">GitHub-токен</string>

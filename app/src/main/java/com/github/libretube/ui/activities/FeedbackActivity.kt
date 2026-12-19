@@ -8,6 +8,8 @@ import android.view.View
 import android.widget.TextView
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.github.libretube.R
 import com.github.libretube.api.FeedbackApi
@@ -40,6 +42,18 @@ class FeedbackActivity : BaseActivity() {
         binding = ActivityFeedbackBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // Edge-to-edge (forced on Android 15+): the window no longer shrinks for the keyboard,
+        // so pad the screen by the bars and by the keyboard ourselves; the ScrollView then
+        // shrinks above the keyboard and keeps the focused field visible.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+            WindowInsetsCompat.CONSUMED
+        }
+
         binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
         binding.token.setText(PreferenceHelper.getFeedbackToken())
@@ -59,6 +73,11 @@ class FeedbackActivity : BaseActivity() {
         binding.attachCrash.visibility = if (hasCrash) View.VISIBLE else View.GONE
         if (savedInstanceState == null && hasCrash && intent.getBooleanExtra(EXTRA_ATTACH_CRASH, false)) {
             binding.attachCrash.isChecked = true
+        }
+        val hasPlayerLog = PreferenceHelper.getPlayerErrorLog().isNotBlank()
+        binding.attachPlayerLog.visibility = if (hasPlayerLog) View.VISIBLE else View.GONE
+        if (savedInstanceState == null && hasPlayerLog && intent.getBooleanExtra(EXTRA_ATTACH_PLAYER_LOG, false)) {
+            binding.attachPlayerLog.isChecked = true
         }
 
         binding.attach.setOnClickListener {
@@ -111,7 +130,12 @@ class FeedbackActivity : BaseActivity() {
     private fun send() {
         if (busy) return
         val text = binding.text.text.toString()
-        val log = if (binding.attachCrash.isChecked) PreferenceHelper.getLastCrashLog() else null
+        val crash = if (binding.attachCrash.isChecked) PreferenceHelper.getLastCrashLog() else null
+        val playerLog = if (binding.attachPlayerLog.isChecked) PreferenceHelper.getPlayerErrorLog() else null
+        val log = listOfNotNull(
+            crash?.takeIf { it.isNotBlank() }?.let { "== crash ==\n$it" },
+            playerLog?.takeIf { it.isNotBlank() }?.let { "== player errors ==\n$it" }
+        ).joinToString("\n\n").ifBlank { null }
         val token = token()
         val pics = pictures
         val resolver = applicationContext.contentResolver
@@ -123,14 +147,19 @@ class FeedbackActivity : BaseActivity() {
                 // NonCancellable: once sent, the crash copy must be cleared even if the user left the screen
                 val failed = withContext(Dispatchers.IO + NonCancellable) {
                     FeedbackApi.send(token, text, log, resolver, pics).also {
-                        if (log != null) PreferenceHelper.saveLastCrashLog("")
+                        if (crash != null) PreferenceHelper.saveLastCrashLog("")
+                        if (playerLog != null) PreferenceHelper.savePlayerErrorLog("")
                     }
                 }
                 binding.text.setText("")
                 pictures = emptyList()
-                if (log != null) {
+                if (crash != null) {
                     binding.attachCrash.isChecked = false
                     binding.attachCrash.visibility = View.GONE
+                }
+                if (playerLog != null) {
+                    binding.attachPlayerLog.isChecked = false
+                    binding.attachPlayerLog.visibility = View.GONE
                 }
                 showMessage(
                     if (failed.isEmpty()) getString(R.string.feedback_sent)
@@ -202,6 +231,7 @@ class FeedbackActivity : BaseActivity() {
 
     companion object {
         const val EXTRA_ATTACH_CRASH = "attach_crash"
+        const val EXTRA_ATTACH_PLAYER_LOG = "attach_player_log"
         private const val MAX_PICTURES = 4
     }
 }

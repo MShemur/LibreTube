@@ -24,6 +24,7 @@ import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
+import com.github.libretube.BuildConfig
 import com.github.libretube.R
 import com.github.libretube.api.JsonHelper
 import com.github.libretube.api.obj.Segment
@@ -38,6 +39,7 @@ import com.github.libretube.extensions.toID
 import com.github.libretube.extensions.toastFromMainThread
 import com.github.libretube.extensions.updateParameters
 import com.github.libretube.helpers.PlayerHelper
+import com.github.libretube.helpers.PreferenceHelper
 import com.github.libretube.helpers.PlayerHelper.getCurrentSegment
 import com.github.libretube.ui.activities.MainActivity
 import com.github.libretube.util.DefaultTrackSelectorWithAudioQualitySupport
@@ -90,6 +92,15 @@ abstract class AbstractPlayerService : MediaLibraryService(), MediaLibrarySessio
         override fun onPlayerError(error: PlaybackException) {
             // show a toast on errors
             toastFromMainThread(error.localizedMessage.orEmpty())
+            // fork: keep the details, so they can be attached to an in-app feedback note
+            runCatching {
+                val id = if (::videoId.isInitialized) videoId else "?"
+                PreferenceHelper.appendPlayerErrorLog(
+                    "${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())}" +
+                        " ${BuildConfig.VERSION_NAME} ${this@AbstractPlayerService.javaClass.simpleName}" +
+                        " video=$id\n${error.errorCodeName}\n" + error.stackTraceToString().take(8_000)
+                )
+            }
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
