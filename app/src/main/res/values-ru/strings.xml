@@ -603,7 +603,6 @@
     <string name="feedback_status_no">✖ не делаю</string>
     <string name="feedback_status_wait">🕓 ждёт</string>
     <string name="feedback_reply">Claude: %1$s</string>
-    <string name="grid_columns_quick">Колонки видео…</string>
     <string name="playlist_order">Порядок плейлиста</string>
     <string name="playlist_order_reversed">Порядок плейлиста (обратный)</string>
     <string name="upload_date_newest">Дата загрузки: сначала новые</string>

@@ -1,14 +1,11 @@
 package com.github.libretube.helpers
 
-import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.content.res.Resources
-import com.github.libretube.R
 import com.github.libretube.constants.PreferenceKeys
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-// fork: adaptive grid ("Auto" = 0) based on the current screen width, and a quick picker
+// fork: adaptive grid ("Auto" = 0) based on the current screen width; changes apply live
 object GridColumnsHelper {
     const val AUTO = 0
     private const val MIN_CELL_DP = 240
@@ -41,25 +38,5 @@ object GridColumnsHelper {
     fun unlisten(listener: SharedPreferences.OnSharedPreferenceChangeListener?) {
         listener ?: return
         PreferenceHelper.settings.unregisterOnSharedPreferenceChangeListener(listener)
-    }
-
-    /** Dialog to pick the video columns for the current orientation; open screens update at once. */
-    fun showPicker(context: Context) {
-        val orientation = context.resources.configuration.orientation
-        val key = prefKey(orientation)
-        val values = context.resources.getStringArray(R.array.grid)
-        val entries = context.resources.getStringArray(R.array.gridEntries)
-        val current = values.indexOf(PreferenceHelper.getString(key, AUTO.toString())).coerceAtLeast(0)
-        MaterialAlertDialogBuilder(context)
-            .setTitle(
-                if (orientation == Configuration.ORIENTATION_PORTRAIT) R.string.grid
-                else R.string.grid_landscape
-            )
-            .setSingleChoiceItems(entries, current) { dialog, which ->
-                PreferenceHelper.putString(key, values[which])
-                dialog.dismiss()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 }
