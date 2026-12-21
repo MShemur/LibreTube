@@ -89,7 +89,10 @@ object BackupHelper {
             kept.forEach { (k, v) -> putString(k, v) }
 
             // decide for each preference which type it is and save it to the preferences
-            preferences.filter { it.key !in PreferenceKeys.NOT_BACKED_UP }.forEach { (key, jsonValue) ->
+            // (a backup of the original app would also switch the fork's update check off)
+            preferences.filter {
+                it.key !in PreferenceKeys.NOT_BACKED_UP && it.key != PreferenceKeys.AUTOMATIC_UPDATE_CHECKS
+            }.forEach { (key, jsonValue) ->
                 val value = if (jsonValue.isString) {
                     jsonValue.content
                 } else {

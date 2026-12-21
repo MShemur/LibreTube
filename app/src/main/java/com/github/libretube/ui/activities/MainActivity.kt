@@ -26,7 +26,9 @@ import androidx.core.view.get
 import androidx.core.view.isNotEmpty
 import androidx.core.view.size
 import androidx.core.widget.NestedScrollView
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.onNavDestinationSelected
@@ -68,7 +70,9 @@ import com.github.libretube.util.UpdateChecker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.navigation.NavigationBarMenuView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class MainActivity : AbstractPlayerHostActivity() {
@@ -180,8 +184,15 @@ class MainActivity : AbstractPlayerHostActivity() {
             binding.root.scene.setTransition(transition)
         }
 
-        // Check update automatically
-        checkForUpdateAutomatically()
+        // Check update automatically: when the app is opened and every few minutes while it is open
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    checkForUpdateAutomatically()
+                    delay(UpdateChecker.AUTO_CHECK_INTERVAL_MS + 1000)
+                }
+            }
+        }
 
         // set the action bar for the activity
         setSupportActionBar(binding.toolbar)
@@ -238,19 +249,16 @@ class MainActivity : AbstractPlayerHostActivity() {
         showUserInfoDialogIfNeeded()
     }
 
-    override fun onResume() {
-        super.onResume()
-        checkForUpdateAutomatically()
-    }
-
     /** Checks for a new release (throttled to once per 5 minutes per process). */
-    private fun checkForUpdateAutomatically() {
+    private suspend fun checkForUpdateAutomatically() {
         if (!PreferenceHelper.getBoolean(PreferenceKeys.AUTOMATIC_UPDATE_CHECKS, true)) return
         if (!UpdateChecker.shouldAutoCheck()) return
 
-        lifecycleScope.launch(Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             UpdateChecker(this@MainActivity).checkUpdate(false)
         }
+        // show or hide the update icon in the toolbar
+        invalidateMenu()
     }
 
     /**
@@ -369,6 +377,7 @@ class MainActivity : AbstractPlayerHostActivity() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         // Inflate the menu; this adds items to the action bar if it is present.
         menuInflater.inflate(R.menu.action_bar, menu)
+        menu.findItem(R.id.action_update)?.isVisible = UpdateChecker.hasPendingUpdate
 
         // stuff for the search in the topBar
         val searchItem = menu.findItem(R.id.action_search)

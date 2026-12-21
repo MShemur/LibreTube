@@ -42,6 +42,11 @@ abstract class AbstractPlayerHostActivity: BaseActivity() {
         // automatically handle clicks on the Home/Up button, so long
         // as you specify a parent activity in AndroidManifest.xml.
         return when (item.itemId) {
+            R.id.action_update -> {
+                com.github.libretube.util.UpdateChecker.showPending(this)
+                true
+            }
+
             R.id.action_settings -> {
                 val settingsIntent = Intent(this, SettingsActivity::class.java)
                 startActivity(settingsIntent)

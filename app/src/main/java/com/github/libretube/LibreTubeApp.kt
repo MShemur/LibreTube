@@ -34,6 +34,11 @@ class LibreTubeApp : Application() {
             PreferenceHelper.putString(PreferenceKeys.GRID_COLUMNS_LANDSCAPE, "0")
             PreferenceHelper.putBoolean("msh_grid_auto_migrated", true)
         }
+        // fork: settings imported from the original app have the update check off
+        if (!PreferenceHelper.getBoolean("msh_update_check_migrated", false)) {
+            PreferenceHelper.putBoolean(PreferenceKeys.AUTOMATIC_UPDATE_CHECKS, true)
+            PreferenceHelper.putBoolean("msh_update_check_migrated", true)
+        }
 
         /**
          * Set the api and the auth api url

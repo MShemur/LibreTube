@@ -28,15 +28,18 @@ class UpdateChecker(private val context: Context) {
             val apk = response.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
 
             if (releaseCode != null && apk != null && releaseCode > BuildConfig.VERSION_CODE) {
+                val args = Bundle().apply {
+                    putString(appUpdateChangelog, sanitizeChangelog(response.body.orEmpty()))
+                    putString(appUpdateURL, response.htmlUrl)
+                    putString(appUpdateApkUrl, apk.browserDownloadUrl)
+                    putString(appUpdateApkName, apk.name)
+                    putInt(appUpdateCode, releaseCode)
+                }
+                // kept for the toolbar update icon, also after "Later"
+                pending = args
                 if (!isManualCheck && releaseCode == dismissedCode) return
                 withContext(Dispatchers.Main) {
-                    showUpdateAvailableDialog(
-                        response.body.orEmpty(),
-                        response.htmlUrl,
-                        apk.browserDownloadUrl,
-                        apk.name,
-                        releaseCode
-                    )
+                    showUpdateAvailableDialog(context, args)
                 }
                 Log.i(TAG(), response.toString())
             } else if (isManualCheck) {
@@ -53,33 +56,35 @@ class UpdateChecker(private val context: Context) {
         }
     }
 
-    private fun showUpdateAvailableDialog(
-        changelog: String,
-        url: String,
-        apkUrl: String,
-        apkName: String,
-        code: Int
-    ) {
-        val fragmentManager = (context as? FragmentActivity)?.supportFragmentManager ?: return
-        // don't stack dialogs
-        if (fragmentManager.isStateSaved ||
-            fragmentManager.findFragmentByTag(DIALOG_TAG) != null
-        ) return
-
-        val dialog = UpdateAvailableDialog()
-        dialog.arguments = Bundle().apply {
-            putString(appUpdateChangelog, sanitizeChangelog(changelog))
-            putString(appUpdateURL, url)
-            putString(appUpdateApkUrl, apkUrl)
-            putString(appUpdateApkName, apkName)
-            putInt(appUpdateCode, code)
-        }
-        dialog.show(fragmentManager, DIALOG_TAG)
-    }
-
     companion object {
         private const val DIALOG_TAG = "UpdateAvailableDialog"
-        private const val AUTO_CHECK_INTERVAL_MS = 5 * 60 * 1000L
+        const val AUTO_CHECK_INTERVAL_MS = 5 * 60 * 1000L
+
+        /** dialog arguments of the newest release found, newer than this build */
+        @Volatile
+        var pending: Bundle? = null
+            private set
+
+        val hasPendingUpdate: Boolean
+            get() = (pending?.getInt(appUpdateCode) ?: 0) > BuildConfig.VERSION_CODE
+
+        /** Opens the update dialog for the release found by the last check (toolbar icon). */
+        fun showPending(context: Context) {
+            val args = pending ?: return
+            showUpdateAvailableDialog(context, Bundle(args))
+        }
+
+        private fun showUpdateAvailableDialog(context: Context, args: Bundle) {
+            val fragmentManager = (context as? FragmentActivity)?.supportFragmentManager ?: return
+            // don't stack dialogs
+            if (fragmentManager.isStateSaved ||
+                fragmentManager.findFragmentByTag(DIALOG_TAG) != null
+            ) return
+
+            val dialog = UpdateAvailableDialog()
+            dialog.arguments = args
+            dialog.show(fragmentManager, DIALOG_TAG)
+        }
 
         @Volatile
         private var lastAutoCheck = 0L
