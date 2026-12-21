@@ -50,6 +50,7 @@ import com.github.libretube.ui.models.PlaylistViewModel
 import com.github.libretube.ui.sheets.BaseBottomSheet
 import com.github.libretube.ui.sheets.PlaylistOptionsBottomSheet
 import com.github.libretube.util.PlayingQueue
+import com.github.libretube.util.UploadDateParser
 import com.github.libretube.util.TextUtils
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
@@ -363,7 +364,8 @@ class PlaylistFragment : DynamicLayoutManagerFragment(R.layout.fragment_playlist
         val items = playlistFeed.mapIndexed { index, item -> PlaylistItem(item, index) }
 
         return when {
-            selectedSortOrder in listOf(0, 1) || playlistType == PlaylistType.PUBLIC -> {
+            // fork: also sorts (the loaded part of) remote playlists
+            selectedSortOrder in listOf(0, 1) -> {
                 items
             }
 
@@ -372,7 +374,15 @@ class PlaylistFragment : DynamicLayoutManagerFragment(R.layout.fragment_playlist
             }
 
             selectedSortOrder in listOf(4, 5) -> {
-                items.sortedBy { it.item.title }
+                items.sortedBy { it.item.title?.lowercase() }
+            }
+
+            // oldest first; videos without a known date go last in both directions
+            selectedSortOrder in listOf(6, 7) -> {
+                val (dated, undated) = items.map { it to UploadDateParser.millis(it.item) }
+                    .partition { it.second != null }
+                return dated.sortedBy { it.second }.map { it.first }
+                    .let { if (selectedSortOrder == 6) it else it.reversed() } + undated.map { it.first }
             }
 
             else -> throw IllegalArgumentException()

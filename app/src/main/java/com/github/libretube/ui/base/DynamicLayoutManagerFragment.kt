@@ -1,5 +1,6 @@
 package com.github.libretube.ui.base
 
+import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
@@ -29,9 +30,21 @@ abstract class DynamicLayoutManagerFragment(@LayoutRes layoutResId: Int) : Fragm
         setLayoutManagers(getGridItemsCount(newConfig.orientation))
     }
 
+    // fork: apply a new column count at once (quick picker in the toolbar, settings)
+    private var gridListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
         setLayoutManagers(getGridItemsCount(resources.configuration.orientation))
+        gridListener = GridColumnsHelper.listen {
+            if (this.view != null) setLayoutManagers(getGridItemsCount(resources.configuration.orientation))
+        }
+    }
+
+    override fun onDestroyView() {
+        GridColumnsHelper.unlisten(gridListener)
+        gridListener = null
+        super.onDestroyView()
     }
 }

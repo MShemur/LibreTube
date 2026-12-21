@@ -52,8 +52,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private val playlistAdapter = CarouselPlaylistAdapter(PlaylistType.PRIVATE)
 
     // fork: adaptive column count for the trending grid (at least 2, as before)
+    private var gridListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
+
     private fun updateTrendingSpan() {
-        val span = maxOf(2, GridColumnsHelper.autoColumns(resources))
+        val chosen = GridColumnsHelper.chosenColumns(resources)
+        val span = if (chosen == GridColumnsHelper.AUTO) maxOf(2, GridColumnsHelper.autoColumns(resources)) else chosen
         (_binding?.trendingRV?.layoutManager as? GridLayoutManager)?.spanCount = span
     }
 
@@ -77,6 +80,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         binding.trendingRV.adapter = trendingAdapter
         updateTrendingSpan()
+        gridListener = GridColumnsHelper.listen { updateTrendingSpan() }
         binding.featuredRV.adapter = feedAdapter
         binding.bookmarksRV.adapter = bookmarkAdapter
         binding.playlistsRV.adapter = playlistAdapter
@@ -188,6 +192,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     }
 
     override fun onDestroyView() {
+        GridColumnsHelper.unlisten(gridListener)
+        gridListener = null
         super.onDestroyView()
         _binding = null
     }

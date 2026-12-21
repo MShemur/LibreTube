@@ -612,4 +612,9 @@
     <string name="feedback_status_no">✖ won\'t do</string>
     <string name="feedback_status_wait">🕓 waiting</string>
     <string name="feedback_reply">Claude: %1$s</string>
+    <string name="grid_columns_quick">Video columns…</string>
+    <string name="playlist_order">Playlist order</string>
+    <string name="playlist_order_reversed">Playlist order (reversed)</string>
+    <string name="upload_date_newest">Upload date: newest first</string>
+    <string name="upload_date_oldest">Upload date: oldest first</string>
 </resources>

@@ -47,6 +47,11 @@ abstract class AbstractPlayerHostActivity: BaseActivity() {
                 true
             }
 
+            R.id.action_grid_columns -> {
+                com.github.libretube.helpers.GridColumnsHelper.showPicker(this)
+                true
+            }
+
             R.id.action_settings -> {
                 val settingsIntent = Intent(this, SettingsActivity::class.java)
                 startActivity(settingsIntent)
