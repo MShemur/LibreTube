@@ -3,6 +3,8 @@ package com.github.libretube.ui.dialogs
 import android.app.Dialog
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.core.view.isGone
@@ -24,6 +26,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 class DownloadExportDialog : DialogFragment() {
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     @OptIn(UnstableApi::class)
     private suspend fun exportDownload(videoId: String, outputUri: Uri, onCompletion: () -> Unit) {
         val activity = requireActivity()
@@ -61,7 +65,8 @@ class DownloadExportDialog : DialogFragment() {
                     onError = { exportException ->
                         exportException.printStackTrace()
                         activity.toastFromMainThread(exportException.message.orEmpty())
-                        dismiss()
+                        // fork: dismiss on the main thread, the callback may come from a worker thread
+                        mainHandler.post { if (isAdded) dismissAllowingStateLoss() }
                     }
                 )
             }
@@ -96,10 +101,15 @@ class DownloadExportDialog : DialogFragment() {
 
         CoroutineScope(Dispatchers.IO).launch {
             exportDownload(videoId, outputUri) {
-                dialog.setTitle(R.string.exportsuccess)
-                // remove loading indicator and show button to close dialog
-                loadingIndicator.isGone = true
-                dialog.getButton(Dialog.BUTTON_POSITIVE)?.isVisible = true
+                // fork: the completion callback runs on a background thread (IO or the exporter's);
+                // touching the dialog from there crashed with CalledFromWrongThreadException
+                mainHandler.post {
+                    if (!dialog.isShowing) return@post
+                    dialog.setTitle(R.string.exportsuccess)
+                    // remove loading indicator and show button to close dialog
+                    loadingIndicator.isGone = true
+                    dialog.getButton(Dialog.BUTTON_POSITIVE)?.isVisible = true
+                }
             }
         }
 
