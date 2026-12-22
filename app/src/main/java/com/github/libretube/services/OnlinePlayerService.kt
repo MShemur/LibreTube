@@ -2,6 +2,7 @@ package com.github.libretube.services
 
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -46,9 +47,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
+
+// fork: limits of the automatic recovery from source errors
+private const val MAX_RECOVER_ATTEMPTS = 3
+private const val RECOVER_WINDOW_MS = 5 * 60 * 1000L
+private const val RECOVER_DELAY_MS = 2000L
 
 /**
  * Loads the selected videos audio in background mode with a notification area.
@@ -74,7 +81,48 @@ open class OnlinePlayerService : AbstractPlayerService() {
      */
     private var fetchVideoInfoJob: Job? = null
 
+    // fork: automatic recovery from source errors (expired SABR stream, "reload" request from the server,
+    // network loss while playing in the background): load the stream again and continue at the same position
+    private var recoverVideoId: String? = null
+    private var recoverAttempts = 0
+    private var recoverWindowStart = 0L
+    private var recoverJob: Job? = null
+    private var resumePlayWhenReady: Boolean? = null
+    private var recovering = false
+
     private val playerListener = object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            // only network / source errors (ERROR_CODE_IO_*), not decoder or content errors
+            if (error.errorCode !in 2000..2999) return
+            val now = SystemClock.elapsedRealtime()
+            if (recoverVideoId != videoId || now - recoverWindowStart > RECOVER_WINDOW_MS) {
+                recoverVideoId = videoId
+                recoverAttempts = 0
+                recoverWindowStart = now
+            }
+            if (recoverAttempts >= MAX_RECOVER_ATTEMPTS) return
+            recoverAttempts++
+
+            val positionMs = exoPlayer?.currentPosition ?: 0L
+            val playWhenReady = exoPlayer?.playWhenReady ?: true
+            val id = videoId
+            recoverJob?.cancel()
+            recoverJob = scope.launch {
+                delay(RECOVER_DELAY_MS * recoverAttempts)
+                // the user switched to another video meanwhile
+                if (videoId != id) return@launch
+                Log.i(TAG(), "recovering from ${error.errorCodeName} at ${positionMs}ms (attempt $recoverAttempts)")
+                recovering = true
+                try {
+                    resumePlayWhenReady = playWhenReady
+                    startTimestampSeconds = positionMs / 1000
+                    navigateVideo(id)
+                } finally {
+                    recovering = false
+                }
+            }
+        }
+
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
                 Player.STATE_ENDED -> {
@@ -204,9 +252,11 @@ open class OnlinePlayerService : AbstractPlayerService() {
             }
         }
 
+        val resume = resumePlayWhenReady
+        resumePlayWhenReady = null
         exoPlayer?.apply {
             // automatically start playback when using the audio player
-            playWhenReady = PlayerHelper.playAutomatically || isAudioOnlyPlayer
+            playWhenReady = resume ?: (PlayerHelper.playAutomatically || isAudioOnlyPlayer)
             prepare()
         }
     }
@@ -221,8 +271,20 @@ open class OnlinePlayerService : AbstractPlayerService() {
         }.getOrElse { emptyList() }
     }
 
+    override fun onDestroy() {
+        recoverJob?.cancel()
+        recoverJob = null
+        super.onDestroy()
+    }
+
     override fun navigateVideo(videoId: String) {
         this.streams = null
+        // fork: a manual reload / another video wins over a pending automatic recovery
+        if (!recovering) {
+            recoverJob?.cancel()
+            recoverJob = null
+            resumePlayWhenReady = null
+        }
 
         super.navigateVideo(videoId)
     }

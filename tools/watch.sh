@@ -5,9 +5,11 @@
 #  - code changes in the original LibreTube (remote "upstream", branch master) that were not looked at yet.
 #    Translations (res/values-*, fastlane) are ignored. "Looked at" = refs/msh/upstream-seen, moved by
 #    `git update-ref refs/msh/upstream-seen upstream/master` after merging or deciding to skip.
-# Usage: sh tools/watch.sh [seconds between checks, default 86400 = once a day]
+# Usage: sh tools/watch.sh [seconds between note checks, default 900 = 15 min] [seconds between upstream checks, default 86400]
 # Checks right away, then every interval. Prints what it found and exits; Claude handles it and starts it again.
-I=${1:-86400}
+I=${1:-900}
+U=${2:-86400}
+next_up=0
 R="$(cd "$(dirname "$0")/.." && pwd)"
 F="${FEEDBACK_DIR:-$R/../libretube-feedback}"
 export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
@@ -22,7 +24,10 @@ while true; do
   else
     echo "warning: cannot fetch $F" >&2
   fi
-  if git -C "$R" fetch -q upstream master 2>/dev/null; then
+  now=$(date +%s)
+  if [ "$now" -lt "$next_up" ]; then :
+  elif git -C "$R" fetch -q upstream master 2>/dev/null; then
+    next_up=$((now + U))
     seen=$(git -C "$R" rev-parse -q --verify refs/msh/upstream-seen || git -C "$R" merge-base master upstream/master)
     n=$(git -C "$R" rev-list --count "$seen..upstream/master" -- . ':(exclude)app/src/main/res/values-*' ':(exclude)fastlane')
     [ "${n:-0}" -gt 0 ] && out="$out UPSTREAM: $n code commits ($seen..upstream/master)"

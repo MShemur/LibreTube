@@ -37,7 +37,8 @@ class SabrDataSource(
                 SabrClient::class.java.name,
                 "open: failed to get segment ${playbackRequest!!.segment} for ${playbackRequest.format.itag}: $e"
             )
-            throw IOException()
+            // fork: keep the reason, so the player error log shows what actually failed
+            throw IOException("SABR: ${e.message ?: e.javaClass.simpleName}", e)
         }
 
         data = CompositeBuffer(segment.data)
