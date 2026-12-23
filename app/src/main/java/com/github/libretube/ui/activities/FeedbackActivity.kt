@@ -69,16 +69,8 @@ class FeedbackActivity : BaseActivity() {
             override fun afterTextChanged(s: Editable?) = updateUi()
         })
 
-        val hasCrash = PreferenceHelper.getLastCrashLog().isNotBlank()
-        binding.attachCrash.visibility = if (hasCrash) View.VISIBLE else View.GONE
-        if (savedInstanceState == null && hasCrash && intent.getBooleanExtra(EXTRA_ATTACH_CRASH, false)) {
-            binding.attachCrash.isChecked = true
-        }
-        val hasPlayerLog = PreferenceHelper.getPlayerErrorLog().isNotBlank()
-        binding.attachPlayerLog.visibility = if (hasPlayerLog) View.VISIBLE else View.GONE
-        if (savedInstanceState == null && hasPlayerLog && intent.getBooleanExtra(EXTRA_ATTACH_PLAYER_LOG, false)) {
-            binding.attachPlayerLog.isChecked = true
-        }
+        // fork: one "attach the log" checkbox, always shown and on by default (the user wants to be able
+        // to attach a log every time, even when there was no crash or player error)
 
         binding.attach.setOnClickListener {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -127,15 +119,22 @@ class FeedbackActivity : BaseActivity() {
         }
     } else getString(R.string.feedback_err_other, e.message ?: e.toString())
 
+    /** The last lines of this app's own logcat (no permission needed for the own process). */
+    private fun appLogcat(): String = runCatching {
+        val process = ProcessBuilder(
+            "logcat", "-d", "-v", "time", "-t", "2000", "--pid=${android.os.Process.myPid()}"
+        ).redirectErrorStream(true).start()
+        val out = process.inputStream.bufferedReader().use { it.readText() }
+        process.waitFor()
+        out.takeLast(150_000).ifBlank { "(empty)" }
+    }.getOrElse { "(logcat failed: $it)" }
+
     private fun send() {
         if (busy) return
         val text = binding.text.text.toString()
-        val crash = if (binding.attachCrash.isChecked) PreferenceHelper.getLastCrashLog() else null
-        val playerLog = if (binding.attachPlayerLog.isChecked) PreferenceHelper.getPlayerErrorLog() else null
-        val log = listOfNotNull(
-            crash?.takeIf { it.isNotBlank() }?.let { "== crash ==\n$it" },
-            playerLog?.takeIf { it.isNotBlank() }?.let { "== player errors ==\n$it" }
-        ).joinToString("\n\n").ifBlank { null }
+        val attachLog = binding.attachLog.isChecked
+        val crash = if (attachLog) PreferenceHelper.getLastCrashLog() else null
+        val playerLog = if (attachLog) PreferenceHelper.getPlayerErrorLog() else null
         val token = token()
         val pics = pictures
         val resolver = applicationContext.contentResolver
@@ -146,6 +145,11 @@ class FeedbackActivity : BaseActivity() {
             try {
                 // NonCancellable: once sent, the crash copy must be cleared even if the user left the screen
                 val failed = withContext(Dispatchers.IO + NonCancellable) {
+                    val log = if (!attachLog) null else listOfNotNull(
+                        crash?.takeIf { it.isNotBlank() }?.let { "== crash ==\n$it" },
+                        playerLog?.takeIf { it.isNotBlank() }?.let { "== player errors ==\n$it" },
+                        "== app log ==\n" + appLogcat()
+                    ).joinToString("\n\n")
                     FeedbackApi.send(token, text, log, resolver, pics).also {
                         if (crash != null) PreferenceHelper.saveLastCrashLog("")
                         if (playerLog != null) PreferenceHelper.savePlayerErrorLog("")
@@ -153,14 +157,6 @@ class FeedbackActivity : BaseActivity() {
                 }
                 binding.text.setText("")
                 pictures = emptyList()
-                if (crash != null) {
-                    binding.attachCrash.isChecked = false
-                    binding.attachCrash.visibility = View.GONE
-                }
-                if (playerLog != null) {
-                    binding.attachPlayerLog.isChecked = false
-                    binding.attachPlayerLog.visibility = View.GONE
-                }
                 showMessage(
                     if (failed.isEmpty()) getString(R.string.feedback_sent)
                     else getString(R.string.feedback_sent_images_failed, failed.joinToString(", ")),

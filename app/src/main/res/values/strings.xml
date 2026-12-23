@@ -591,8 +591,7 @@
     <string name="feedback_hint">Describe the bug or wish</string>
     <string name="feedback_attach">Attach screenshots</string>
     <string name="feedback_attach_count">Attach screenshots (%1$d)</string>
-    <string name="feedback_attach_crash">Attach the last crash report</string>
-    <string name="feedback_attach_player_log">Attach the player error log</string>
+    <string name="feedback_attach_log">Attach the log (crashes, player errors, app log)</string>
     <string name="feedback_send">Send</string>
     <string name="feedback_send_to_dev">Send to developer</string>
     <string name="feedback_token">GitHub token</string>
