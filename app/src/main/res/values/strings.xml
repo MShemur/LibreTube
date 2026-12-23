@@ -615,4 +615,7 @@
     <string name="playlist_order_reversed">Playlist order (reversed)</string>
     <string name="upload_date_newest">Upload date: newest first</string>
     <string name="upload_date_oldest">Upload date: oldest first</string>
+    <string name="restore_to_account_started">Adding the backup to your account…</string>
+    <string name="restore_to_account_done">The backup was added to your account</string>
+    <string name="restore_to_account_errors">The backup was added to your account, errors: %d</string>
 </resources>

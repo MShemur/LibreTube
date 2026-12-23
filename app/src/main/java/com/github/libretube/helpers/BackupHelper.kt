@@ -53,6 +53,9 @@ object BackupHelper {
             JsonHelper.json.decodeFromStream<BackupFile>(it)
         } ?: return@withContext
 
+        // fork: while logged in, keep the login and add the backup to the account
+        val loggedIn = AccountRestoreHelper.isLoggedIn()
+
         Database.watchHistoryDao().insertAll(backupFile.watchHistory.orEmpty())
         Database.searchHistoryDao().insertAll(backupFile.searchHistory.orEmpty())
         Database.watchPositionDao().insertAll(backupFile.watchPositions.orEmpty())
@@ -71,18 +74,30 @@ object BackupHelper {
             }
         }
 
-        restorePreferences(context, backupFile.preferences)
+        restorePreferences(context, backupFile.preferences, keepAccount = loggedIn)
+
+        if (loggedIn) AccountRestoreHelper.pushToAccount(context, backupFile)
     }
 
     /**
      * Restore the shared preferences from a backup file
      */
-    private fun restorePreferences(context: Context, preferences: List<PreferenceItem>?) {
+    private fun restorePreferences(
+        context: Context,
+        preferences: List<PreferenceItem>?,
+        keepAccount: Boolean = false
+    ) {
         if (preferences == null) return
 
         val sharedPrefs = PreferenceManager.getDefaultSharedPreferences(context)
-        // fork: keep device-local values (feedback token, crash logs) across a restore
-        val kept = PreferenceKeys.NOT_BACKED_UP.mapNotNull { k -> sharedPrefs.getString(k, null)?.let { k to it } }
+        // fork: keep device-local values (feedback token, crash logs) across a restore,
+        // and the chosen sync server while logged in (else the restore logs the user out)
+        val keepKeys = if (keepAccount) {
+            PreferenceKeys.NOT_BACKED_UP + AccountRestoreHelper.ACCOUNT_KEYS
+        } else {
+            PreferenceKeys.NOT_BACKED_UP
+        }
+        val kept = keepKeys.mapNotNull { k -> sharedPrefs.getString(k, null)?.let { k to it } }
         sharedPrefs.edit(commit = true) {
             // clear the previous settings
             clear()
@@ -91,7 +106,7 @@ object BackupHelper {
             // decide for each preference which type it is and save it to the preferences
             // (a backup of the original app would also switch the fork's update check off)
             preferences.filter {
-                it.key !in PreferenceKeys.NOT_BACKED_UP && it.key != PreferenceKeys.AUTOMATIC_UPDATE_CHECKS
+                it.key !in keepKeys && it.key != PreferenceKeys.AUTOMATIC_UPDATE_CHECKS
             }.forEach { (key, jsonValue) ->
                 val value = if (jsonValue.isString) {
                     jsonValue.content
