@@ -51,7 +51,9 @@ class PlaybackOptionsSheet() : ExpandedBottomSheet(R.layout.playback_bottom_shee
             binding.speed.value = it
         }
 
-        binding.speed.value = player.playbackParameters.speed
+        // fork: 0.05 steps; snap the current speed to the grid, the slider throws on off-step values
+        binding.speed.value = (Math.round((player.playbackParameters.speed - 0.25f) / 0.05f) * 0.05f + 0.25f)
+            .coerceIn(binding.speed.valueFrom, binding.speed.valueTo)
         binding.pitch.value = playbackPitchToSemitone(player.playbackParameters.pitch)
 
         val currentSemitone = binding.pitch.value.round(2)

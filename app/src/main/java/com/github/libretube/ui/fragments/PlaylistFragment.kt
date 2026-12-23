@@ -292,26 +292,27 @@ class PlaylistFragment : DynamicLayoutManagerFragment(R.layout.fragment_playlist
                         navigateVideo(queue.firstOrNull() ?: return@setOnClickListener)
                     }
                 }
-
-                if (playlistFeed.isEmpty()) {
-                    binding.sortBTN.isGone = true
-                } else {
-                    binding.sortBTN.isVisible = true
-                    binding.sortBTN.setOnClickListener {
-                        BaseBottomSheet().apply {
-                            setItems(sortOptions) { index ->
-                                selectedSortOrder = index
-                                binding.sortBTN.text =
-                                    sortOptions[index].title.getText(requireContext())
-                                showPlaylistVideos()
-                            }
-                        }.show(childFragmentManager)
-                    }
-                }
-
-                binding.sortBTN.text =
-                    sortOptions[selectedSortOrder].title.getText(requireContext())
             }
+
+            // fork: sorting for YouTube playlists too (only the loaded part of a long playlist)
+            if (playlistFeed.isEmpty()) {
+                binding.sortBTN.isGone = true
+            } else {
+                binding.sortBTN.isVisible = true
+                binding.sortBTN.setOnClickListener {
+                    BaseBottomSheet().apply {
+                        setItems(sortOptions) { index ->
+                            selectedSortOrder = index
+                            binding.sortBTN.text =
+                                sortOptions[index].title.getText(requireContext())
+                            showPlaylistVideos()
+                        }
+                    }.show(childFragmentManager)
+                }
+            }
+
+            binding.sortBTN.text =
+                sortOptions[selectedSortOrder].title.getText(requireContext())
 
             updatePlaylistBookmark(response)
         }
