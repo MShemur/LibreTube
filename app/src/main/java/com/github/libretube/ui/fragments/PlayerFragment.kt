@@ -644,6 +644,12 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             override fun onTransitionCompleted(motionLayout: MotionLayout?, currentId: Int) {
                 if (_binding == null) return
 
+                // fork: MotionLayout only re-positions the player while animating, without measuring
+                // its children; the video surface could stay at the mini player size in the top left
+                // corner after opening (until fullscreen forced a relayout). Measure it again.
+                binding.player.requestLayout()
+                binding.player.videoSurfaceView?.requestLayout()
+
                 if (currentId == transitionStartId) {
                     commonPlayerViewModel.isMiniPlayerVisible.value = false
                     // re-enable captions
